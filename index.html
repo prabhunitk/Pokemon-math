@@ -1,0 +1,1840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Pokémon Math Adventure</title>
+  <style>
+    :root {
+      --bg-top: #3b82f6;
+      --bg-bottom: #1d4ed8;
+      --card-bg: #ffffff;
+      --accent-yellow: #facc15;
+      --accent-red: #ef4444;
+      --accent-green: #22c55e;
+      --accent-purple: #8b5cf6;
+      --accent-orange: #f97316;
+      --text-dark: #1e293b;
+      --text-muted: #64748b;
+      --shadow: 0 10px 25px rgba(15, 23, 42, 0.18);
+      --radius: 22px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Trebuchet MS", "Comic Sans MS", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(180deg, #60a5fa 0%, #3b82f6 45%, #2563eb 100%);
+      color: var(--text-dark);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Top HUD */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 20px;
+      padding: 10px 14px;
+      box-shadow: var(--shadow);
+      border: 3px solid #fde047;
+    }
+
+    .partner-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 6px 12px 6px 6px;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .partner-pill:hover, .partner-pill:active {
+      transform: scale(1.03);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+
+    .partner-pill.mythical-glow {
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border-color: #f59e0b;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.45);
+    }
+
+    .partner-avatar {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      background: #e2e8f0;
+      border-radius: 50%;
+      padding: 3px;
+    }
+
+    .partner-info {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+
+    .partner-name {
+      font-weight: 800;
+      font-size: 1rem;
+      color: var(--text-dark);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .partner-level {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #2563eb;
+    }
+
+    .xp-mini-bar {
+      width: 90px;
+      height: 7px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 3px;
+    }
+
+    .xp-mini-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #22c55e, #4ade80);
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+
+    .hud-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-btn {
+      border: none;
+      border-radius: 14px;
+      padding: 8px 12px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #f1f5f9;
+      color: var(--text-dark);
+      border: 2px solid #cbd5e1;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.95);
+    }
+
+    .hud-btn.active {
+      background: #dbeafe;
+      border-color: #3b82f6;
+      color: #1d4ed8;
+    }
+
+    .hud-btn.dex-btn {
+      background: #fef2f2;
+      border-color: #fca5a5;
+      color: #b91c1c;
+    }
+
+    .hud-btn.badge-btn {
+      background: #fefce8;
+      border-color: #fde047;
+      color: #a16207;
+    }
+
+    /* Age Tabs */
+    .age-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.22);
+      padding: 6px;
+      border-radius: 18px;
+    }
+
+    .age-tab {
+      border: none;
+      border-radius: 14px;
+      padding: 10px 8px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.85);
+      color: #334155;
+      transition: all 0.15s ease;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.1);
+    }
+
+    .age-tab.selected {
+      background: #facc15;
+      color: #1e293b;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 0 #ca8a04;
+    }
+
+    .age-tab small {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      opacity: 0.85;
+    }
+
+    /* Main Card */
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      border: 4px solid #ffffff;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Starter Selection Screen */
+    .welcome-title {
+      text-align: center;
+      margin: 4px 0 6px;
+      font-size: 1.75rem;
+      color: #1e3a8a;
+    }
+
+    .welcome-sub {
+      text-align: center;
+      margin: 0 0 16px;
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .starter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+    }
+
+    .starter-card {
+      position: relative;
+      background: #f8fafc;
+      border: 3px solid #cbd5e1;
+      border-radius: 20px;
+      padding: 14px 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .starter-card:hover {
+      transform: translateY(-4px);
+      border-color: #3b82f6;
+      box-shadow: 0 10px 20px rgba(37, 99, 235, 0.18);
+    }
+
+    .starter-card.mythical {
+      background: linear-gradient(145deg, #fffbeb 0%, #fef3c7 55%, #ffedd5 100%);
+      border-color: #f59e0b;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.38);
+    }
+
+    .mythical-tag {
+      position: absolute;
+      top: -10px;
+      right: 10px;
+      background: linear-gradient(90deg, #f59e0b, #ef4444);
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 900;
+      padding: 4px 9px;
+      border-radius: 999px;
+      box-shadow: 0 3px 8px rgba(239, 68, 68, 0.35);
+    }
+
+    .starter-card img {
+      width: 96px;
+      height: 96px;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.15));
+    }
+
+    .starter-card h3 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+
+    .starter-type {
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    /* Battle / Game Arena */
+    .arena-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .streak-pill {
+      background: #fff7ed;
+      border: 2px solid #fdba74;
+      color: #c2410c;
+      font-weight: 900;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.92rem;
+    }
+
+    .catch-meter-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      color: #334155;
+    }
+
+    .catch-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .catch-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid #94a3b8;
+      background: #e2e8f0;
+      transition: all 0.25s ease;
+    }
+
+    .catch-dot.filled {
+      background: radial-gradient(circle at 35% 35%, #f87171 0%, #ef4444 55%, #b91c1c 100%);
+      border-color: #7f1d1d;
+      transform: scale(1.12);
+    }
+
+    .stage {
+      background: linear-gradient(180deg, #e0f2fe 0%, #dcfce7 68%, #bbf7d0 100%);
+      border: 3px solid #93c5fd;
+      border-radius: 20px;
+      padding: 14px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      position: relative;
+      min-height: 165px;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+
+    .fighter {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      z-index: 2;
+      position: relative;
+    }
+
+    .fighter-img {
+      width: 110px;
+      height: 110px;
+      object-fit: contain;
+      filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.18));
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+
+    .fighter-img.bounce {
+      animation: bouncePop 0.55s ease;
+    }
+
+    .fighter-img.shake {
+      animation: wobble 0.45s ease;
+    }
+
+    .fighter-img.aura-gold {
+      filter: drop-shadow(0 0 14px #f59e0b) drop-shadow(0 0 24px #ef4444);
+    }
+
+    .fighter-img.aura-victory {
+      filter: drop-shadow(0 0 12px #facc15) drop-shadow(0 6px 10px rgba(245, 158, 11, 0.45));
+    }
+
+    .fighter-label {
+      background: rgba(255, 255, 255, 0.92);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+      text-align: center;
+    }
+
+    .vs-badge {
+      font-weight: 900;
+      font-size: 1.35rem;
+      color: #1d4ed8;
+      background: rgba(255, 255, 255, 0.85);
+      padding: 8px 12px;
+      border-radius: 50%;
+      border: 3px solid #fde047;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Question Box */
+    .question-box {
+      background: #f8fafc;
+      border: 3px solid #e2e8f0;
+      border-radius: 20px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .question-prompt-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .question-text {
+      font-size: 2rem;
+      font-weight: 900;
+      color: #0f172a;
+      margin: 4px 0;
+    }
+
+    .speak-btn {
+      border: none;
+      background: #dbeafe;
+      color: #1d4ed8;
+      border-radius: 50%;
+      width: 44px;
+      height: 44px;
+      font-size: 1.3rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 0 #93c5fd;
+    }
+
+    .speak-btn:active {
+      transform: scale(0.92);
+    }
+
+    .visual-aids {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      font-size: 1.7rem;
+      min-height: 24px;
+    }
+
+    .aid-group {
+      background: #ffffff;
+      border: 2px dashed #cbd5e1;
+      border-radius: 14px;
+      padding: 6px 10px;
+      display: inline-flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px;
+      max-width: 100%;
+    }
+
+    .aid-op {
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: #2563eb;
+      padding: 0 4px;
+    }
+
+    .aid-crossed {
+      opacity: 0.38;
+      text-decoration: line-through;
+    }
+
+    /* Answer Buttons */
+    .answers-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .answer-btn {
+      border: none;
+      border-radius: 18px;
+      padding: 18px 12px;
+      font-size: 1.65rem;
+      font-weight: 900;
+      cursor: pointer;
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+      color: #0f172a;
+      border: 3px solid #94a3b8;
+      box-shadow: 0 6px 0 #94a3b8;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .answer-btn:hover {
+      border-color: #3b82f6;
+      background: #eff6ff;
+    }
+
+    .answer-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #94a3b8;
+    }
+
+    .answer-btn.correct {
+      background: #22c55e;
+      color: #ffffff;
+      border-color: #15803d;
+      box-shadow: 0 6px 0 #15803d;
+    }
+
+    .answer-btn.wrong {
+      background: #fee2e2;
+      color: #b91c1c;
+      border-color: #ef4444;
+      box-shadow: 0 4px 0 #ef4444;
+    }
+
+    .feedback-banner {
+      margin-top: 12px;
+      min-height: 32px;
+      text-align: center;
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: #1e3a8a;
+    }
+
+    /* Catch Button Overlay */
+    .catch-cta-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 14px;
+      background: #fef9c3;
+      border: 3px solid #facc15;
+      border-radius: 18px;
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    .throw-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 14px 28px;
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: #ffffff;
+      background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
+      box-shadow: 0 6px 0 #991b1b;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      animation: pulseBtn 1.2s infinite;
+    }
+
+    .throw-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #991b1b;
+    }
+
+    /* Flying Pokeball */
+    .pokeball-fly {
+      position: absolute;
+      width: 46px;
+      height: 46px;
+      left: 22%;
+      bottom: 24px;
+      z-index: 10;
+      pointer-events: none;
+      animation: throwArc 0.85s ease-in-out forwards;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 50;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      border-radius: 24px;
+      max-width: 680px;
+      width: 100%;
+      max-height: 86vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+      border: 4px solid #fde047;
+      position: relative;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.4rem;
+      color: #1e3a8a;
+    }
+
+    .close-btn {
+      border: none;
+      background: #f1f5f9;
+      color: #334155;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      font-size: 1.2rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .dex-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+      gap: 10px;
+    }
+
+    .dex-item {
+      border: 2px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 10px 6px;
+      text-align: center;
+      background: #f8fafc;
+    }
+
+    .dex-item.caught {
+      background: #f0fdf4;
+      border-color: #86efac;
+    }
+
+    .dex-item.caught.mythical {
+      background: linear-gradient(145deg, #fffbeb, #fef3c7);
+      border-color: #f59e0b;
+    }
+
+    .dex-item img {
+      width: 66px;
+      height: 66px;
+      object-fit: contain;
+    }
+
+    .dex-item.locked img {
+      filter: brightness(0) opacity(0.22);
+    }
+
+    .dex-name {
+      font-weight: 800;
+      font-size: 0.85rem;
+      margin-top: 4px;
+    }
+
+    .dex-num {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .badges-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      gap: 12px;
+    }
+
+    .badge-item {
+      border: 2px solid #e2e8f0;
+      border-radius: 18px;
+      padding: 14px 10px;
+      text-align: center;
+      background: #f8fafc;
+      opacity: 0.55;
+    }
+
+    .badge-item.earned {
+      opacity: 1;
+      background: #fefce8;
+      border-color: #facc15;
+      box-shadow: 0 4px 12px rgba(250, 204, 21, 0.25);
+    }
+
+    .badge-icon {
+      font-size: 2.3rem;
+      margin-bottom: 4px;
+    }
+
+    .badge-title {
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .badge-req {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Celebration Modal */
+    .celebrate-content {
+      text-align: center;
+      padding: 10px 6px;
+    }
+
+    .celebrate-content img {
+      width: 140px;
+      height: 140px;
+      object-fit: contain;
+      margin: 8px 0;
+      filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.2));
+    }
+
+    .primary-btn {
+      border: none;
+      border-radius: 16px;
+      padding: 12px 26px;
+      font-size: 1.1rem;
+      font-weight: 900;
+      color: #ffffff;
+      background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+      box-shadow: 0 5px 0 #1d4ed8;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .primary-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #1d4ed8;
+    }
+
+    /* Confetti Canvas */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 99;
+    }
+
+    @keyframes bouncePop {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.2) translateY(-14px); }
+      70% { transform: scale(0.95); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes wobble {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px) rotate(-5deg); }
+      75% { transform: translateX(8px) rotate(5deg); }
+    }
+
+    @keyframes pulseBtn {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    @keyframes throwArc {
+      0% { left: 20%; bottom: 24px; transform: scale(1) rotate(0deg); }
+      50% { left: 48%; bottom: 130px; transform: scale(1.15) rotate(360deg); }
+      100% { left: 72%; bottom: 58px; transform: scale(0.85) rotate(720deg); }
+    }
+
+    @media (max-width: 520px) {
+      .question-text { font-size: 1.65rem; }
+      .answer-btn { font-size: 1.45rem; padding: 15px 10px; }
+      .fighter-img { width: 90px; height: 90px; }
+      .age-tab { font-size: 0.85rem; padding: 8px 4px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+
+  <div class="app-shell">
+    <!-- Top HUD -->
+    <header class="top-bar">
+      <div id="partnerPill" class="partner-pill" title="Tap to switch partner" onclick="openStarterScreen()">
+        <img id="hudPartnerImg" class="partner-avatar" alt="Partner" />
+        <div class="partner-info">
+          <span id="hudPartnerName" class="partner-name">Pick Partner</span>
+          <span id="hudPartnerLevel" class="partner-level">Lv. 1</span>
+          <div class="xp-mini-bar"><div id="hudXpFill" class="xp-mini-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button class="hud-btn dex-btn" onclick="openPokedex()">📖 Pokédex <span id="dexCount">0/17</span></button>
+        <button class="hud-btn badge-btn" onclick="openBadges()">🏅 Badges <span id="badgeCount">0/8</span></button>
+        <button id="voiceToggle" class="hud-btn active" onclick="toggleVoice()">🗣️ Voice</button>
+        <button id="sfxToggle" class="hud-btn active" onclick="toggleSfx()">🔊 SFX</button>
+      </div>
+    </header>
+
+    <!-- Age Switcher -->
+    <nav class="age-bar" aria-label="Choose Age Level">
+      <button class="age-tab selected" data-age="5-6" onclick="setAgeGroup('5-6')">
+        Ages 5–6
+        <small>Counting &amp; +/-</small>
+      </button>
+      <button class="age-tab" data-age="7-8" onclick="setAgeGroup('7-8')">
+        Ages 7–8
+        <small>Up to 50 &amp; Intro ×</small>
+      </button>
+      <button class="age-tab" data-age="9-10" onclick="setAgeGroup('9-10')">
+        Ages 9–10
+        <small>×, ÷ &amp; 2-Step</small>
+      </button>
+    </nav>
+
+    <!-- Starter Selection View -->
+    <section id="starterView" class="card">
+      <h1 class="welcome-title">⚡ Pokémon Math Adventure!</h1>
+      <p class="welcome-sub">Choose your partner Pokémon to start solving math &amp; catching wild Pokémon!</p>
+      <div id="starterGrid" class="starter-grid"></div>
+    </section>
+
+    <!-- Main Game View -->
+    <main id="gameView" class="card hidden">
+      <div class="arena-header">
+        <div id="streakPill" class="streak-pill">🔥 Streak: 0</div>
+        <div class="catch-meter-wrap">
+          <span>Catch Meter:</span>
+          <div class="catch-dots">
+            <div class="catch-dot" id="dot0"></div>
+            <div class="catch-dot" id="dot1"></div>
+            <div class="catch-dot" id="dot2"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage" id="battleStage">
+        <div class="fighter">
+          <img id="partnerStageImg" class="fighter-img" alt="Your Partner" />
+          <div id="partnerStageLabel" class="fighter-label">Partner</div>
+        </div>
+
+        <div class="vs-badge">VS</div>
+
+        <div class="fighter">
+          <img id="wildStageImg" class="fighter-img" alt="Wild Pokémon" />
+          <div id="wildStageLabel" class="fighter-label">Wild Pokémon</div>
+        </div>
+      </div>
+
+      <div id="questionArea">
+        <div class="question-box">
+          <div class="question-prompt-row">
+            <div id="questionText" class="question-text">2 + 3 = ?</div>
+            <button class="speak-btn" onclick="speakCurrentQuestion()" title="Read question aloud">🔊</button>
+          </div>
+          <div id="visualAids" class="visual-aids"></div>
+        </div>
+
+        <div id="answersGrid" class="answers-grid"></div>
+      </div>
+
+      <div id="catchArea" class="catch-cta-wrap hidden">
+        <div id="catchPromptText" style="font-weight:900; font-size:1.15rem; color:#92400e;">
+          The wild Pokémon is ready to be caught!
+        </div>
+        <button class="throw-btn" onclick="throwPokeball()">
+          🔴 Throw Poké Ball!
+        </button>
+      </div>
+
+      <div id="feedbackBanner" class="feedback-banner"></div>
+    </main>
+  </div>
+
+  <!-- Pokédex Modal -->
+  <div id="pokedexModal" class="modal-backdrop hidden" onclick="closeModalOnBackdrop(event, 'pokedexModal')">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>📖 Your Pokédex (<span id="dexModalCount">0/17</span>)</h2>
+        <button class="close-btn" onclick="closeModal('pokedexModal')">✕</button>
+      </div>
+      <div id="dexGrid" class="dex-grid"></div>
+    </div>
+  </div>
+
+  <!-- Badges Modal -->
+  <div id="badgesModal" class="modal-backdrop hidden" onclick="closeModalOnBackdrop(event, 'badgesModal')">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>🏅 Gym Badges (<span id="badgeModalCount">0/8</span>)</h2>
+        <button class="close-btn" onclick="closeModal('badgesModal')">✕</button>
+      </div>
+      <div id="badgesGrid" class="badges-grid"></div>
+    </div>
+  </div>
+
+  <!-- Celebration Modal -->
+  <div id="celebrateModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="celebrate-content">
+        <h2 id="celebrateTitle" style="margin:0; color:#b45309; font-size:1.6rem;">🎉 Awesome!</h2>
+        <img id="celebrateImg" alt="Celebration" />
+        <p id="celebrateMsg" style="font-weight:800; font-size:1.05rem; color:#334155; margin:8px 0 12px;"></p>
+        <button class="primary-btn" onclick="closeCelebration()">Keep Playing! ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Inline SVG Poké Ball fallback if offline or artwork fails to load
+    const POKEBALL_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' +
+      '<circle cx="50" cy="50" r="46" fill="#ffffff" stroke="#1e293b" stroke-width="6"/>' +
+      '<path d="M4,50 A46,46 0 0,1 96,50 Z" fill="#ef4444" stroke="#1e293b" stroke-width="6"/>' +
+      '<line x1="4" y1="50" x2="96" y2="50" stroke="#1e293b" stroke-width="7"/>' +
+      '<circle cx="50" cy="50" r="15" fill="#ffffff" stroke="#1e293b" stroke-width="6"/>' +
+      '<circle cx="50" cy="50" r="6" fill="#e2e8f0"/>' +
+      '</svg>'
+    );
+
+    function artUrl(id) {
+      return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+    }
+
+    function setPokeImg(imgEl, id) {
+      imgEl.onerror = function () {
+        this.onerror = null;
+        this.src = POKEBALL_SVG;
+      };
+      imgEl.src = artUrl(id);
+    }
+
+    // 6 Starters (including Victini #494)
+    const STARTERS = [
+      {
+        key: "pikachu",
+        name: "Pikachu",
+        id: 25,
+        type: "⚡ Electric",
+        mythical: false,
+        stages: [
+          { minLv: 1, name: "Pikachu", id: 25, title: "" },
+          { minLv: 3, name: "Raichu", id: 26, title: "Evolved!" },
+          { minLv: 6, name: "Alolan Raichu", id: 10100, title: "Master Form!" }
+        ]
+      },
+      {
+        key: "charmander",
+        name: "Charmander",
+        id: 4,
+        type: "🔥 Fire",
+        mythical: false,
+        stages: [
+          { minLv: 1, name: "Charmander", id: 4, title: "" },
+          { minLv: 3, name: "Charmeleon", id: 5, title: "Evolved!" },
+          { minLv: 6, name: "Charizard", id: 6, title: "Final Evolution!" }
+        ]
+      },
+      {
+        key: "bulbasaur",
+        name: "Bulbasaur",
+        id: 1,
+        type: "🌿 Grass",
+        mythical: false,
+        stages: [
+          { minLv: 1, name: "Bulbasaur", id: 1, title: "" },
+          { minLv: 3, name: "Ivysaur", id: 2, title: "Evolved!" },
+          { minLv: 6, name: "Venusaur", id: 3, title: "Final Evolution!" }
+        ]
+      },
+      {
+        key: "squirtle",
+        name: "Squirtle",
+        id: 7,
+        type: "💧 Water",
+        mythical: false,
+        stages: [
+          { minLv: 1, name: "Squirtle", id: 7, title: "" },
+          { minLv: 3, name: "Wartortle", id: 8, title: "Evolved!" },
+          { minLv: 6, name: "Blastoise", id: 9, title: "Final Evolution!" }
+        ]
+      },
+      {
+        key: "eevee",
+        name: "Eevee",
+        id: 133,
+        type: "⭐ Normal",
+        mythical: false,
+        stages: [
+          { minLv: 1, name: "Eevee", id: 133, title: "" },
+          { minLv: 3, name: "Sylveon", id: 700, title: "Evolved!" },
+          { minLv: 6, name: "Umbreon", id: 197, title: "Master Partner!" }
+        ]
+      },
+      {
+        key: "victini",
+        name: "Victini",
+        id: 494,
+        type: "✨ Psychic / Fire",
+        mythical: true,
+        stages: [
+          { minLv: 1, name: "Victini", id: 494, title: "Mythical" },
+          { minLv: 3, name: "Victini", id: 494, title: "Victory Star Aura" },
+          { minLv: 6, name: "Victini", id: 494, title: "V-Create Mastery" }
+        ]
+      }
+    ];
+
+    // 17-Pokémon Wild Roster & Pokédex
+    const WILD_ROSTER = [
+      { id: 494, name: "Victini", mythical: true },
+      { id: 658, name: "Greninja" },
+      { id: 778, name: "Mimikyu" },
+      { id: 813, name: "Scorbunny" },
+      { id: 815, name: "Cinderace" },
+      { id: 906, name: "Sprigatito" },
+      { id: 909, name: "Fuecoco" },
+      { id: 39,  name: "Jigglypuff" },
+      { id: 143, name: "Snorlax" },
+      { id: 52,  name: "Meowth" },
+      { id: 448, name: "Lucario" },
+      { id: 94,  name: "Gengar" },
+      { id: 149, name: "Dragonite" },
+      { id: 175, name: "Togepi" },
+      { id: 54,  name: "Psyduck" },
+      { id: 258, name: "Mudkip" },
+      { id: 393, name: "Piplup" }
+    ];
+
+    // 8 Gym Badges
+    const BADGES = [
+      { id: "boulder", name: "Boulder Badge", icon: "🪨", req: 3 },
+      { id: "cascade", name: "Cascade Badge", icon: "💧", req: 6 },
+      { id: "thunder", name: "Thunder Badge", icon: "⚡", req: 10 },
+      { id: "rainbow", name: "Rainbow Badge", icon: "🌈", req: 15 },
+      { id: "soul",    name: "Soul Badge",    icon: "💖", req: 22 },
+      { id: "marsh",   name: "Marsh Badge",   icon: "🔮", req: 30 },
+      { id: "volcano", name: "Volcano Badge", icon: "🌋", req: 40 },
+      { id: "earth",   name: "Earth Badge",   icon: "🏆", req: 50 }
+    ];
+
+    const STORAGE_KEY = "poke_math_adventure_v2";
+
+    let state = {
+      partnerKey: null,
+      ageGroup: "5-6",
+      xp: 0,
+      level: 1,
+      streak: 0,
+      totalCorrect: 0,
+      catchProgress: 0,
+      caughtIds: [],
+      earnedBadges: [],
+      voiceOn: true,
+      sfxOn: true
+    };
+
+    let currentWild = null;
+    let currentQuestion = null;
+    let lockedAnswers = false;
+    let celebrationQueue = [];
+    let audioCtx = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = Object.assign(state, parsed);
+        }
+      } catch (e) {
+        // Ignore storage restrictions
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage restrictions
+      }
+    }
+
+    // Sound Effects (Web Audio API)
+    function playTone(freq, duration, type = "sine", delay = 0, vol = 0.14) {
+      if (!state.sfxOn) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + delay);
+        osc.stop(audioCtx.currentTime + delay + duration);
+      } catch (e) {}
+    }
+
+    function sfxCorrect() {
+      playTone(523.25, 0.12, "triangle", 0);
+      playTone(659.25, 0.12, "triangle", 0.09);
+      playTone(783.99, 0.22, "triangle", 0.18);
+    }
+
+    function sfxWrong() {
+      playTone(260, 0.16, "sawtooth", 0, 0.08);
+      playTone(210, 0.22, "sawtooth", 0.12, 0.08);
+    }
+
+    function sfxCatch() {
+      playTone(440, 0.1, "sine", 0);
+      playTone(554.37, 0.1, "sine", 0.1);
+      playTone(659.25, 0.12, "sine", 0.2);
+      playTone(880, 0.35, "triangle", 0.32);
+    }
+
+    function sfxFanfare() {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, i) => playTone(n, 0.22, "triangle", i * 0.11, 0.16));
+    }
+
+    // Voice Narration (Web Speech API)
+    function speak(text) {
+      if (!state.voiceOn) return;
+      try {
+        if (!("speechSynthesis" in window)) return;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = 0.96;
+        utter.pitch = 1.1;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    function toggleVoice() {
+      state.voiceOn = !state.voiceOn;
+      updateToggleButtons();
+      saveState();
+      if (state.voiceOn) speak("Voice is on!");
+    }
+
+    function toggleSfx() {
+      state.sfxOn = !state.sfxOn;
+      updateToggleButtons();
+      saveState();
+      if (state.sfxOn) sfxCorrect();
+    }
+
+    function updateToggleButtons() {
+      const vBtn = document.getElementById("voiceToggle");
+      const sBtn = document.getElementById("sfxToggle");
+      vBtn.classList.toggle("active", state.voiceOn);
+      vBtn.textContent = state.voiceOn ? "🗣️ Voice" : "🔇 Voice";
+      sBtn.classList.toggle("active", state.sfxOn);
+      sBtn.textContent = state.sfxOn ? "🔊 SFX" : "🔇 SFX";
+    }
+
+    // Partner helpers
+    function getStarterObj() {
+      return STARTERS.find(s => s.key === state.partnerKey) || STARTERS[0];
+    }
+
+    function getCurrentPartnerStage() {
+      const starter = getStarterObj();
+      let stage = starter.stages[0];
+      for (const st of starter.stages) {
+        if (state.level >= st.minLv) stage = st;
+      }
+      return { starter, stage };
+    }
+
+    function xpNeededForNextLevel(lv) {
+      return 30 + (lv - 1) * 15;
+    }
+
+    // Render Starters
+    function renderStarterGrid() {
+      const grid = document.getElementById("starterGrid");
+      grid.innerHTML = "";
+      STARTERS.forEach(s => {
+        const card = document.createElement("div");
+        card.className = "starter-card" + (s.mythical ? " mythical" : "");
+        card.onclick = () => selectStarter(s.key);
+
+        if (s.mythical) {
+          const tag = document.createElement("span");
+          tag.className = "mythical-tag";
+          tag.textContent = "✨ Mythical";
+          card.appendChild(tag);
+        }
+
+        const img = document.createElement("img");
+        img.alt = s.name;
+        setPokeImg(img, s.id);
+        card.appendChild(img);
+
+        const h3 = document.createElement("h3");
+        h3.textContent = s.name;
+        card.appendChild(h3);
+
+        const badge = document.createElement("span");
+        badge.className = "starter-type";
+        badge.textContent = s.type;
+        card.appendChild(badge);
+
+        grid.appendChild(card);
+      });
+    }
+
+    function openStarterScreen() {
+      document.getElementById("starterView").classList.remove("hidden");
+      document.getElementById("gameView").classList.add("hidden");
+    }
+
+    function selectStarter(key) {
+      state.partnerKey = key;
+      const starter = getStarterObj();
+      if (starter.key === "victini" && !state.caughtIds.includes(494)) {
+        state.caughtIds.push(494);
+      }
+      saveState();
+      sfxFanfare();
+      if (starter.key === "victini") {
+        speak("Victory Star! You chose the Mythical Pokémon Victini!");
+        launchConfetti();
+      } else {
+        speak(`Awesome! ${starter.name} is your partner!`);
+      }
+      document.getElementById("starterView").classList.add("hidden");
+      document.getElementById("gameView").classList.remove("hidden");
+      updateHud();
+      if (!currentWild) spawnWildPokemon();
+      generateQuestion();
+    }
+
+    function setAgeGroup(age) {
+      state.ageGroup = age;
+      saveState();
+      document.querySelectorAll(".age-tab").forEach(btn => {
+        btn.classList.toggle("selected", btn.dataset.age === age);
+      });
+      if (state.partnerKey) {
+        generateQuestion();
+      }
+    }
+
+    function updateHud() {
+      const { starter, stage } = getCurrentPartnerStage();
+      const pill = document.getElementById("partnerPill");
+      pill.classList.toggle("mythical-glow", starter.mythical);
+
+      const hudImg = document.getElementById("hudPartnerImg");
+      setPokeImg(hudImg, stage.id);
+
+      document.getElementById("hudPartnerName").textContent =
+        starter.mythical ? `✨ ${stage.name}` : stage.name;
+      document.getElementById("hudPartnerLevel").textContent =
+        `Lv. ${state.level}` + (stage.title ? ` • ${stage.title}` : "");
+
+      const needed = xpNeededForNextLevel(state.level);
+      const pct = Math.min(100, Math.round((state.xp / needed) * 100));
+      document.getElementById("hudXpFill").style.width = pct + "%";
+
+      // Stage partner
+      const stageImg = document.getElementById("partnerStageImg");
+      setPokeImg(stageImg, stage.id);
+      stageImg.classList.remove("aura-victory", "aura-gold");
+      if (starter.key === "victini") {
+        if (state.level >= 6) stageImg.classList.add("aura-gold");
+        else if (state.level >= 3) stageImg.classList.add("aura-victory");
+      }
+
+      document.getElementById("partnerStageLabel").textContent =
+        `${stage.name} (Lv.${state.level})` + (stage.title ? ` ★ ${stage.title}` : "");
+
+      document.getElementById("dexCount").textContent = `${state.caughtIds.length}/${WILD_ROSTER.length}`;
+      document.getElementById("badgeCount").textContent = `${state.earnedBadges.length}/${BADGES.length}`;
+      document.getElementById("streakPill").textContent = `🔥 Streak: ${state.streak}`;
+
+      for (let i = 0; i < 3; i++) {
+        document.getElementById("dot" + i).classList.toggle("filled", i < state.catchProgress);
+      }
+    }
+
+    // Wild Pokémon Spawning
+    function spawnWildPokemon() {
+      const uncaught = WILD_ROSTER.filter(p => !state.caughtIds.includes(p.id));
+      const pool = uncaught.length > 0 && Math.random() < 0.78 ? uncaught : WILD_ROSTER;
+      currentWild = pool[Math.floor(Math.random() * pool.length)];
+
+      const wildImg = document.getElementById("wildStageImg");
+      wildImg.style.opacity = "1";
+      wildImg.style.transform = "scale(1)";
+      setPokeImg(wildImg, currentWild.id);
+
+      const caughtMark = state.caughtIds.includes(currentWild.id) ? " ✓" : "";
+      const mythMark = currentWild.mythical ? "✨ " : "";
+      document.getElementById("wildStageLabel").textContent =
+        `Wild ${mythMark}${currentWild.name}${caughtMark}`;
+
+      state.catchProgress = 0;
+      document.getElementById("catchArea").classList.add("hidden");
+      document.getElementById("questionArea").classList.remove("hidden");
+      updateHud();
+    }
+
+    // Math Question Generators
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function makeChoices(correct, minVal = 0) {
+      const set = new Set([correct]);
+      let guard = 0;
+      while (set.size < 4 && guard < 60) {
+        guard++;
+        const spread = correct <= 12 ? 4 : Math.max(5, Math.round(correct * 0.25));
+        const candidate = correct + randInt(-spread, spread);
+        if (candidate >= minVal && candidate !== correct) {
+          set.add(candidate);
+        }
+      }
+      let extra = correct + 1;
+      while (set.size < 4) {
+        set.add(extra++);
+      }
+      return Array.from(set).sort(() => Math.random() - 0.5);
+    }
+
+    function buildQuestion() {
+      const age = state.ageGroup;
+      const icons = ["🍓", "⭐", "🍎", "🫐", "⚡", "🍒"];
+      const icon = icons[randInt(0, icons.length - 1)];
+
+      if (age === "5-6") {
+        const mode = randInt(1, 3);
+        if (mode === 1) {
+          const count = randInt(2, 10);
+          return {
+            text: `How many ${icon} do you see?`,
+            speakText: `Count the items! How many do you see?`,
+            answer: count,
+            choices: makeChoices(count, 1),
+            aidHtml: `<div class="aid-group">${icon.repeat(count)}</div>`
+          };
+        } else if (mode === 2) {
+          const a = randInt(1, 7);
+          const b = randInt(1, 10 - a);
+          const ans = a + b;
+          return {
+            text: `${a} + ${b} = ?`,
+            speakText: `What is ${a} plus ${b}?`,
+            answer: ans,
+            choices: makeChoices(ans, 1),
+            aidHtml: `<div class="aid-group">${icon.repeat(a)}</div><span class="aid-op">+</span><div class="aid-group">${icon.repeat(b)}</div>`
+          };
+        } else {
+          const a = randInt(3, 10);
+          const b = randInt(1, a - 1);
+          const ans = a - b;
+          return {
+            text: `${a} − ${b} = ?`,
+            speakText: `What is ${a} minus ${b}?`,
+            answer: ans,
+            choices: makeChoices(ans, 0),
+            aidHtml: `<div class="aid-group">${icon.repeat(ans)}<span class="aid-crossed">${icon.repeat(b)}</span></div>`
+          };
+        }
+      }
+
+      if (age === "7-8") {
+        const mode = randInt(1, 4);
+        if (mode === 1) {
+          const a = randInt(8, 30);
+          const b = randInt(4, 20);
+          const ans = a + b;
+          return {
+            text: `${a} + ${b} = ?`,
+            speakText: `What is ${a} plus ${b}?`,
+            answer: ans,
+            choices: makeChoices(ans, 1),
+            aidHtml: ""
+          };
+        } else if (mode === 2) {
+          const a = randInt(15, 50);
+          const b = randInt(4, a - 2);
+          const ans = a - b;
+          return {
+            text: `${a} − ${b} = ?`,
+            speakText: `What is ${a} minus ${b}?`,
+            answer: ans,
+            choices: makeChoices(ans, 0),
+            aidHtml: ""
+          };
+        } else if (mode === 3) {
+          const mults = [2, 3, 5, 10];
+          const a = mults[randInt(0, mults.length - 1)];
+          const b = randInt(2, 10);
+          const ans = a * b;
+          return {
+            text: `${a} × ${b} = ?`,
+            speakText: `What is ${a} times ${b}?`,
+            answer: ans,
+            choices: makeChoices(ans, 2),
+            aidHtml: ""
+          };
+        } else {
+          const a = randInt(5, 22);
+          const ans = randInt(3, 18);
+          const sum = a + ans;
+          return {
+            text: `${a} + ___ = ${sum}`,
+            speakText: `${a} plus what number equals ${sum}?`,
+            answer: ans,
+            choices: makeChoices(ans, 1),
+            aidHtml: ""
+          };
+        }
+      }
+
+      // Ages 9-10
+      const mode = randInt(1, 3);
+      if (mode === 1) {
+        const a = randInt(3, 12);
+        const b = randInt(3, 12);
+        const ans = a * b;
+        return {
+          text: `${a} × ${b} = ?`,
+          speakText: `What is ${a} times ${b}?`,
+          answer: ans,
+          choices: makeChoices(ans, 4),
+          aidHtml: ""
+        };
+      } else if (mode === 2) {
+        const b = randInt(2, 12);
+        const ans = randInt(2, 12);
+        const a = b * ans;
+        return {
+          text: `${a} ÷ ${b} = ?`,
+          speakText: `What is ${a} divided by ${b}?`,
+          answer: ans,
+          choices: makeChoices(ans, 1),
+          aidHtml: ""
+        };
+      } else {
+        const a = randInt(2, 9);
+        const b = randInt(2, 9);
+        const c = randInt(3, 15);
+        const isPlus = Math.random() < 0.6;
+        const ans = isPlus ? a * b + c : a * b - Math.min(c, a * b - 1);
+        const cVal = isPlus ? c : Math.min(c, a * b - 1);
+        const op = isPlus ? "+" : "−";
+        const opWord = isPlus ? "plus" : "minus";
+        return {
+          text: `(${a} × ${b}) ${op} ${cVal} = ?`,
+          speakText: `What is ${a} times ${b}, ${opWord} ${cVal}?`,
+          answer: ans,
+          choices: makeChoices(ans, 0),
+          aidHtml: ""
+        };
+      }
+    }
+
+    function generateQuestion() {
+      lockedAnswers = false;
+      currentQuestion = buildQuestion();
+      document.getElementById("questionText").textContent = currentQuestion.text;
+      document.getElementById("visualAids").innerHTML = currentQuestion.aidHtml;
+      document.getElementById("feedbackBanner").textContent = "";
+
+      const grid = document.getElementById("answersGrid");
+      grid.innerHTML = "";
+      currentQuestion.choices.forEach(choice => {
+        const btn = document.createElement("button");
+        btn.className = "answer-btn";
+        btn.textContent = choice;
+        btn.onclick = () => checkAnswer(choice, btn);
+        grid.appendChild(btn);
+      });
+
+      speakCurrentQuestion();
+    }
+
+    function speakCurrentQuestion() {
+      if (currentQuestion) speak(currentQuestion.speakText);
+    }
+
+    function checkAnswer(choice, btn) {
+      if (lockedAnswers) return;
+      const partnerImg = document.getElementById("partnerStageImg");
+      const wildImg = document.getElementById("wildStageImg");
+
+      if (choice === currentQuestion.answer) {
+        lockedAnswers = true;
+        btn.classList.add("correct");
+        sfxCorrect();
+
+        partnerImg.classList.remove("bounce");
+        void partnerImg.offsetWidth;
+        partnerImg.classList.add("bounce");
+
+        state.streak += 1;
+        state.totalCorrect += 1;
+        state.catchProgress += 1;
+
+        const praises = ["Super effective!", "Awesome math!", "Way to go!", "Brilliant!", "Victory power!"];
+        const praise = praises[randInt(0, praises.length - 1)];
+        document.getElementById("feedbackBanner").textContent = `🌟 ${praise} +10 XP!`;
+        speak(praise);
+
+        awardXp(10);
+        checkBadges();
+        saveState();
+        updateHud();
+
+        setTimeout(() => {
+          if (state.catchProgress >= 3) {
+            showCatchOpportunity();
+          } else {
+            generateQuestion();
+          }
+        }, 900);
+      } else {
+        btn.classList.add("wrong");
+        btn.disabled = true;
+        sfxWrong();
+        state.streak = 0;
+        wildImg.classList.remove("shake");
+        void wildImg.offsetWidth;
+        wildImg.classList.add("shake");
+        document.getElementById("feedbackBanner").textContent = "Almost! Try another answer!";
+        speak("Almost! Try another one.");
+        saveState();
+        updateHud();
+      }
+    }
+
+    function awardXp(amount) {
+      const beforeStage = getCurrentPartnerStage().stage;
+      state.xp += amount;
+      let needed = xpNeededForNextLevel(state.level);
+      let leveledUp = false;
+
+      while (state.xp >= needed) {
+        state.xp -= needed;
+        state.level += 1;
+        leveledUp = true;
+        needed = xpNeededForNextLevel(state.level);
+      }
+
+      if (leveledUp) {
+        const { starter, stage: afterStage } = getCurrentPartnerStage();
+        if (afterStage.title !== beforeStage.title || afterStage.id !== beforeStage.id) {
+          if (starter.key === "victini") {
+            const msg = state.level >= 6
+              ? "Victini unlocked V-Create Mastery! Golden Victory flames shine bright!"
+              : "Victini unlocked Victory Star Aura! Your math energy is unstoppable!";
+            queueCelebration("✨ Mythical Power Up!", stageImgId(afterStage.id), msg);
+          } else {
+            queueCelebration(
+              "🌟 Evolution!",
+              stageImgId(afterStage.id),
+              `Whoa! Your partner evolved into ${afterStage.name} at Level ${state.level}!`
+            );
+          }
+        }
+      }
+    }
+
+    function stageImgId(id) {
+      return id;
+    }
+
+    function checkBadges() {
+      BADGES.forEach(b => {
+        if (state.totalCorrect >= b.req && !state.earnedBadges.includes(b.id)) {
+          state.earnedBadges.push(b.id);
+          queueCelebration(
+            `${b.icon} New Gym Badge!`,
+            getCurrentPartnerStage().stage.id,
+            `You earned the ${b.name} for solving ${b.req} math problems!`
+          );
+        }
+      });
+    }
+
+    function showCatchOpportunity() {
+      document.getElementById("questionArea").classList.add("hidden");
+      document.getElementById("catchArea").classList.remove("hidden");
+      document.getElementById("catchPromptText").textContent =
+        `Wild ${currentWild.name} is ready! Tap to throw a Poké Ball!`;
+      speak(`Throw a Poké Ball to catch ${currentWild.name}!`);
+    }
+
+    function throwPokeball() {
+      const stage = document.getElementById("battleStage");
+      const ball = document.createElement("img");
+      ball.src = POKEBALL_SVG;
+      ball.className = "pokeball-fly";
+      stage.appendChild(ball);
+
+      document.getElementById("catchArea").classList.add("hidden");
+      sfxCatch();
+
+      setTimeout(() => {
+        const wildImg = document.getElementById("wildStageImg");
+        wildImg.style.transform = "scale(0.1)";
+        wildImg.style.opacity = "0";
+      }, 650);
+
+      setTimeout(() => {
+        ball.remove();
+        const isNew = !state.caughtIds.includes(currentWild.id);
+        if (isNew) state.caughtIds.push(currentWild.id);
+        saveState();
+        updateHud();
+        launchConfetti();
+
+        const msg = isNew
+          ? `Gotcha! ${currentWild.name} was added to your Pokédex!`
+          : `Gotcha! You caught ${currentWild.name} again and earned bonus XP!`;
+        if (!isNew) awardXp(15);
+
+        queueCelebration("🎉 Pokémon Caught!", currentWild.id, msg, () => {
+          spawnWildPokemon();
+          generateQuestion();
+        });
+      }, 950);
+    }
+
+    // Celebration Modal Queue
+    let afterCelebrateCallback = null;
+
+    function queueCelebration(title, pokeId, msg, onDone) {
+      celebrationQueue.push({ title, pokeId, msg, onDone });
+      if (document.getElementById("celebrateModal").classList.contains("hidden")) {
+        showNextCelebration();
+      }
+    }
+
+    function showNextCelebration() {
+      if (celebrationQueue.length === 0) return;
+      const item = celebrationQueue.shift();
+      afterCelebrateCallback = item.onDone || null;
+      document.getElementById("celebrateTitle").textContent = item.title;
+      setPokeImg(document.getElementById("celebrateImg"), item.pokeId);
+      document.getElementById("celebrateMsg").textContent = item.msg;
+      document.getElementById("celebrateModal").classList.remove("hidden");
+      sfxFanfare();
+      launchConfetti();
+      speak(item.msg);
+    }
+
+    function closeCelebration() {
+      document.getElementById("celebrateModal").classList.add("hidden");
+      const cb = afterCelebrateCallback;
+      afterCelebrateCallback = null;
+      if (celebrationQueue.length > 0) {
+        showNextCelebration();
+      } else if (cb) {
+        cb();
+      }
+    }
+
+    // Pokédex & Badges Modals
+    function openPokedex() {
+      const grid = document.getElementById("dexGrid");
+      grid.innerHTML = "";
+      document.getElementById("dexModalCount").textContent = `${state.caughtIds.length}/${WILD_ROSTER.length}`;
+
+      WILD_ROSTER.forEach(p => {
+        const caught = state.caughtIds.includes(p.id);
+        const div = document.createElement("div");
+        div.className = "dex-item " + (caught ? "caught" : "locked") + (p.mythical ? " mythical" : "");
+
+        const img = document.createElement("img");
+        img.alt = caught ? p.name : "Unknown";
+        setPokeImg(img, p.id);
+        div.appendChild(img);
+
+        const name = document.createElement("div");
+        name.className = "dex-name";
+        name.textContent = caught ? (p.mythical ? `✨ ${p.name}` : p.name) : "???";
+        div.appendChild(name);
+
+        const num = document.createElement("div");
+        num.className = "dex-num";
+        num.textContent = `#${p.id}`;
+        div.appendChild(num);
+
+        grid.appendChild(div);
+      });
+
+      document.getElementById("pokedexModal").classList.remove("hidden");
+    }
+
+    function openBadges() {
+      const grid = document.getElementById("badgesGrid");
+      grid.innerHTML = "";
+      document.getElementById("badgeModalCount").textContent = `${state.earnedBadges.length}/${BADGES.length}`;
+
+      BADGES.forEach(b => {
+        const earned = state.earnedBadges.includes(b.id);
+        const div = document.createElement("div");
+        div.className = "badge-item" + (earned ? " earned" : "");
+        div.innerHTML = `
+          <div class="badge-icon">${b.icon}</div>
+          <div class="badge-title">${b.name}</div>
+          <div class="badge-req">${earned ? "Earned!" : `Solve ${b.req} problems`}</div>
+        `;
+        grid.appendChild(div);
+      });
+
+      document.getElementById("badgesModal").classList.remove("hidden");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    function closeModalOnBackdrop(e, id) {
+      if (e.target.id === id) closeModal(id);
+    }
+
+    // Simple Confetti Burst
+    function launchConfetti() {
+      const canvas = document.getElementById("confettiCanvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ["#ef4444", "#facc15", "#22c55e", "#3b82f6", "#f97316", "#a855f7"];
+      const pieces = Array.from({ length: 75 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 120,
+        r: 5 + Math.random() * 6,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vx: (Math.random() - 0.5) * 5,
+        vy: 3 + Math.random() * 5,
+        rot: Math.random() * Math.PI * 2
+      }));
+
+      let frames = 0;
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += 0.12;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 1.4);
+          ctx.restore();
+        });
+        frames++;
+        if (frames < 95) {
+          requestAnimationFrame(draw);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      draw();
+    }
+
+    // Init
+    function init() {
+      loadState();
+      renderStarterGrid();
+      updateToggleButtons();
+      document.querySelectorAll(".age-tab").forEach(btn => {
+        btn.classList.toggle("selected", btn.dataset.age === state.ageGroup);
+      });
+
+      if (state.partnerKey) {
+        document.getElementById("starterView").classList.add("hidden");
+        document.getElementById("gameView").classList.remove("hidden");
+        updateHud();
+        spawnWildPokemon();
+        generateQuestion();
+      } else {
+        setPokeImg(document.getElementById("hudPartnerImg"), 25);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
